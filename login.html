@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Login</title>
+    <style>
+        :root{
+            --bg:#f3f7fb;
+            --card:#ffffff;
+            --accent:#2563eb;
+            --muted:#6b7280;
+            --error:#dc2626;
+            --radius:12px;
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        }
+
+        html,body{
+            height:100%;
+            margin:0;
+            background:
+                radial-gradient(1000px 600px at 10% 10%, rgba(37,99,235,0.06), transparent 10%),
+                radial-gradient(900px 500px at 90% 90%, rgba(99,102,241,0.04), transparent 10%),
+                var(--bg);
+            color:#0f172a;
+            -webkit-font-smoothing:antialiased;
+            -moz-osx-font-smoothing:grayscale;
+        }
+
+        .wrap{
+            min-height:100%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:48px 16px;
+            box-sizing:border-box;
+        }
+
+        .card{
+            width:100%;
+            max-width:420px;
+            background:var(--card);
+            border-radius:var(--radius);
+            box-shadow:0 10px 30px rgba(15,23,42,0.08);
+            padding:28px;
+            box-sizing:border-box;
+            border:1px solid rgba(2,6,23,0.04);
+        }
+
+        .brand{
+            display:flex;
+            gap:12px;
+            align-items:center;
+            margin-bottom:18px;
+        }
+        .logo{
+            width:44px;height:44px;border-radius:10px;
+            background:linear-gradient(135deg,var(--accent),#7c3aed);
+            display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;
+            box-shadow:0 6px 18px rgba(37,99,235,0.12);
+        }
+        h1{margin:0;font-size:20px; margin-bottom: 20px;}
+        p.lead{margin:6px 0 18px;color:var(--muted);font-size:14px}
+
+        form{display:grid;gap:12px}
+        label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+        .field{
+            display:flex;flex-direction:column;
+        }
+        input[type="text"],input[type="password"]{
+            appearance:none;
+            padding:12px 12px;
+            border-radius:10px;
+            border:1px solid rgba(15,23,42,0.08);
+            background:linear-gradient(180deg, #fff, #fbfdff);
+            outline:none;
+            font-size:15px;
+            transition:box-shadow .12s, border-color .12s, transform .06s;
+        }
+        input:focus{
+            box-shadow:0 6px 18px rgba(37,99,235,0.08);
+            border-color:rgba(37,99,235,0.6);
+            transform:translateY(-1px);
+        }
+
+        .pw-row{
+            display:flex;
+            gap:8px;
+            align-items:center;
+            width: 100%;
+        }
+
+        .pw-row input{
+            flex-grow:1;
+        }
+
+        .toggle-pw{
+
+            background:transparent;
+            border:1px solid rgba(15,23,42,0.06);
+            padding:8px 10px;border-radius:10px;
+            cursor:pointer;font-size:13px;color:var(--muted);
+        }
+
+        .actions{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            margin-top:6px;
+        }
+        .btn{
+            background:var(--accent);
+            color:white;padding:10px 14px;border-radius:10px;border:0;
+            font-weight:600;cursor:pointer;font-size:15px;
+            box-shadow:0 8px 20px rgba(37,99,235,0.12);
+        }
+        .btn:disabled{opacity:.6;cursor:not-allowed}
+        .link{font-size:14px;color:var(--accent);text-decoration:none}
+        .muted{color:var(--muted);font-size:14px}
+
+        .error{color:var(--error);font-size:13px;margin-top:6px}
+        .success{
+            display:none;
+            padding:12px;border-radius:10px;background:linear-gradient(180deg,#ecfdf5,#f0fdf4);
+            color:#065f46;font-weight:600;margin-top:6px;
+        }
+
+        footer{margin-top:18px;text-align:center;font-size:13px;color:var(--muted)}
+        @media (max-width:420px){
+            .card{padding:18px}
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <main class="card" role="main">
+           
+            <h1>Login</h1>
+
+            <div id="loginForm" novalidate>
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input id="username" name="username" type="text" autocomplete="username" placeholder="Username" required />
+                    <div id="userError" class="error" aria-live="polite"></div>
+                </div>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <div class="pw-row">
+                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required />
+                    </div>
+                    <div id="pwError" class="error" aria-live="polite"></div>
+                </div>
+
+                <div class="actions">
+                    <div class="muted"><label><input id="remember" type="checkbox" /> Remember</label></div>
+                    
+                </div>
+
+                <div>
+                    <button type="submit" id="submitBtn" class="btn">Sign in</button>
+                    <div id="success" class="success" role="status" aria-live="polite">Login successful — redirecting…</div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+
+        // Minimal client-side validation and UI behavior.
+        (function(){
+            const form = document.getElementById('loginForm');
+            const u = document.getElementById('username');
+            const p = document.getElementById('password');
+            const userError = document.getElementById('userError');
+            const pwError = document.getElementById('pwError');
+            const toggle = document.getElementById('togglePw');
+            const submitBtn = document.getElementById('submitBtn');
+            const success = document.getElementById('success');
+
+            function clearErrors(){
+                userError.textContent = '';
+                pwError.textContent = '';
+            }
+
+            toggle.addEventListener('click', () => {
+                const shown = p.type === 'text';
+                p.type = shown ? 'password' : 'text';
+                toggle.textContent = shown ? 'Show' : 'Hide';
+                toggle.setAttribute('aria-pressed', String(!shown));
+            });
+
+            form.addEventListener('submit', (ev) => {
+                ev.preventDefault();
+                clearErrors();
+
+                const username = u.value;
+                const password = p.value;
+
+                let ok = true;
+
+                console.log(username);
+                console.log(password);
+
+                // if (username.length < 1) {
+                //     userError.textContent = 'Please enter your username.';
+                //     ok = false;
+                // } else if (username.length < 2) {
+                //     userError.textContent = 'Username is too short.';
+                //     ok = false;
+                // }
+
+                // else if (password.length < 4) {
+                //     pwError.textContent = 'Please enter your password.';
+                //     ok = false;
+                // }
+
+                // else
+                 if (username == "sage" & password == "moyo"){
+                    // Simulate redirect after a short delay
+                    setTimeout(() => {
+                        // In a real app: location.href = '/dashboard';
+                        success.style.display = 'block';
+                        success.textContent = 'Logged in.';
+                        // window.location.href = 'index.html';
+                    }, 90);
+                    return;
+                }
+                if (!ok) return;
+
+                // Simulate server-side validation failure
+                pwError.textContent = 'Invalid username or password.';
+            });
+
+            // Optional: clear errors as the user types
+            u.addEventListener('input', () => userError.textContent = '');
+            p.addEventListener('input', () => pwError.textContent = '');
+        })();
+    </script>
+</body>
+</html> 

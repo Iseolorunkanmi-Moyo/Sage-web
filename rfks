@@ -1,0 +1,406 @@
+<?php
+// Function to calculate grade using if...else
+function calculateGrade($score) {
+    if ($score >= 70) {
+        return "A";
+    } elseif ($score >= 60) {
+        return "B";
+    } elseif ($score >= 50) {
+        return "C";
+    } elseif ($score >= 45) {
+        return "D";
+    } elseif ($score >= 40) {
+        return "E";
+    } else {
+        return "F";
+    }
+}
+
+$results = [];
+$studentName = "";
+$matricNo = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $studentName = $_POST['name'];
+    $matricNo = $_POST['matric'];
+
+    // Get courses and scores
+    $courses = $_POST['course'];
+    $scores  = $_POST['score'];
+
+    for ($i = 0; $i < count($courses); $i++) {
+        $course = trim($courses[$i]);
+        $score  = (int)$scores[$i];
+
+        if ($course != "" && is_numeric($score)) {
+            $grade = calculateGrade($score);
+            $results[] = [
+                "course" => $course,
+                "score"  => $score,
+                "grade"  => $grade
+            ];
+        }
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Grade System</title>
+</head>
+<body>
+    <h2>Student Grade Entry</h2>
+
+    <form method="post">
+        <label>Student Name:</label>
+        <input type="text" name="name" required><br><br>
+
+        <label>Matric Number:</label>
+        <input type="text" name="matric" required><br><br>
+
+        <h3>Enter Courses and Scores</h3>
+        <div>
+            <label>Course 1:</label>
+            <input type="text" name="course[]" required>
+            <label>Score:</label>
+            <input type="number" name="score[]" required>
+        </div>
+        <br>
+        <div>
+            <label>Course 2:</label>
+            <input type="text" name="course[]" required>
+            <label>Score:</label>
+            <input type="number" name="score[]" required>
+        </div>
+        <br>
+        <div>
+            <label>Course 3:</label>
+            <input type="text" name="course[]" required>
+            <label>Score:</label>
+            <input type="number" name="score[]" required>
+        </div>
+        <br>
+        <div>
+            <label>Course 4:</label>
+            <input type="text" name="course[]" required>
+            <label>Score:</label>
+            <input type="number" name="score[]" required>
+        </div>
+        <br>
+        <div>
+            <label>Course 5:</label>
+            <input type="text" name="course[]" required>
+            <label>Score:</label>
+            <input type="number" name="score[]" required>
+        </div>
+        <br>
+        <button type="submit">Submit</button>
+    </form>
+
+    <?php if (!empty($results)): ?>
+        <h2>Student Result</h2>
+        <p><strong>Name:</strong> <?php echo htmlspecialchars($studentName); ?></p>
+        <p><strong>Matric No:</strong> <?php echo htmlspecialchars($matricNo); ?></p>
+
+        <table border="1" cellpadding="8" cellspacing="0">
+            <tr>
+                <th>Course</th>
+                <th>Score</th>
+                <th>Grade</th>
+            </tr>
+            <?php foreach ($results as $row): ?>
+                <tr>
+                    <td><?php echo htmlspecialchars($row['course']); ?></td>
+                    <td><?php echo $row['score']; ?></td>
+                    <td><?php echo $row['grade']; ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </table>
+    <?php endif; ?>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+<?php
+/*
+ Student Grade Calculator - FUTA Grading System
+ Course Code: CSC 202
+ School of Electrical System and Engineering (SESE)
+ NAME: [MOSES IMISIOLAOLUWA ENOCH]
+ MATRIC NUMBER: [MCE/23/5187]
+*/
+
+session_start();
+
+// CSRF token
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+// Initialize subjects
+if (!isset($_SESSION['subjects'])) {
+    $_SESSION['subjects'] = array(
+        "Mathematics" => 4,
+        "Physics" => 3,
+        "Programming" => 3,
+        "Circuit Theory" => 3,
+        "Digital Systems" => 3
+    );
+}
+
+// Sanitize input
+function sanitizeInput($data) {
+    return htmlspecialchars(stripslashes(trim($data)));
+}
+
+// FUTA grading
+function getGradePoint($score) {
+    if ($score >= 70) return array("point" => 5, "grade" => "A");
+    elseif ($score >= 60) return array("point" => 4, "grade" => "B");
+    elseif ($score >= 50) return array("point" => 3, "grade" => "C");
+    elseif ($score >= 45) return array("point" => 2, "grade" => "D");
+    elseif ($score >= 40) return array("point" => 1, "grade" => "E");
+    else return array("point" => 0, "grade" => "F");
+}
+
+function getStanding($cgpa) {
+    if ($cgpa >= 4.5) return array("class" => "First Class", "remark" => "Excellent");
+    elseif ($cgpa >= 3.5) return array("class" => "Second Class Upper", "remark" => "Very Good");
+    elseif ($cgpa >= 2.5) return array("class" => "Second Class Lower", "remark" => "Good");
+    elseif ($cgpa >= 1.5) return array("class" => "Third Class", "remark" => "Fair");
+    else return array("class" => "Fail", "remark" => "Poor");
+}
+
+$results = array();
+$cgpa = null;
+$standing = null;
+$errors = array();
+$success = null;
+$scores = array();
+
+// Add subject
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['add_subject'])) {
+    if ($_POST['csrf_token'] !== $_SESSION['csrf_token']) {
+        $errors[] = "Security validation failed.";
+    } else {
+        $name = sanitizeInput($_POST['subject_name']);
+        $credits = intval($_POST['credit_units']);
+        if (empty($name)) {
+            $errors[] = "Subject name cannot be empty.";
+        } elseif ($credits < 1 || $credits > 10) {
+            $errors[] = "Credit units must be between 1 and 10.";
+        } else {
+            $_SESSION['subjects'][$name] = $credits;
+            $success = "Subject added successfully.";
+        }
+    }
+}
+
+// Remove subject
+if (isset($_POST['remove_subject'])) {
+    $subject = sanitizeInput($_POST['remove_subject']);
+    unset($_SESSION['subjects'][$subject]);
+    $success = "Subject removed successfully.";
+}
+
+// Clear subjects
+if (isset($_POST['clear_subjects'])) {
+    $_SESSION['subjects'] = array();
+    $success = "All subjects cleared.";
+}
+
+// Calculate GPA
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['calculate'])) {
+    if ($_POST['csrf_token'] !== $_SESSION['csrf_token']) {
+        $errors[] = "Security validation failed.";
+    } else {
+        $subjects = $_SESSION['subjects'];
+        if (empty($subjects)) {
+            $errors[] = "Please add at least one subject.";
+        } else {
+            $total_credits = 0;
+            $total_points = 0;
+            foreach ($subjects as $subject => $cu) {
+                $input = "subject_" . str_replace(" ", "_", strtolower($subject));
+                if (!isset($_POST[$input]) || $_POST[$input] === '') {
+                    $errors[] = "Enter score for $subject.";
+                    continue;
+                }
+                $score = floatval($_POST[$input]);
+                if ($score < 0 || $score > 100) {
+                    $errors[] = "Invalid score for $subject.";
+                    continue;
+                }
+                $grade = getGradePoint($score);
+                $results[$subject] = array(
+                    "score" => $score,
+                    "grade" => $grade["grade"],
+                    "point" => $grade["point"],
+                    "credit_units" => $cu,
+                    "weighted_point" => $grade["point"] * $cu
+                );
+                $total_credits += $cu;
+                $total_points += $grade["point"] * $cu;
+            }
+            if ($total_credits > 0) {
+                $cgpa = $total_points / $total_credits;
+                $standing = getStanding($cgpa);
+                $_SESSION['last_results'] = $results;
+                $_SESSION['last_cgpa'] = $cgpa;
+                $_SESSION['last_standing'] = $standing;
+                $success = "Calculation successful.";
+            }
+        }
+    }
+}
+
+// Export CSV
+if (isset($_POST['export_csv']) && isset($_SESSION['last_results'])) {
+    header('Content-Type: text/csv');
+    header('Content-Disposition: attachment;filename=results.csv');
+    $fp = fopen('php://output', 'w');
+    fputcsv($fp, array("Subject", "Score", "Grade", "Point", "Credit Units", "Weighted Point"));
+    foreach ($_SESSION['last_results'] as $sub => $data) {
+        fputcsv($fp, array($sub, $data['score'], $data['grade'], $data['point'], $data['credit_units'], $data['weighted_point']));
+    }
+    fputcsv($fp, array("CGPA", round($_SESSION['last_cgpa'], 2)));
+    fclose($fp);
+    exit;
+}
+
+$subjects = $_SESSION['subjects'];
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FUTA Grade Calculator</title>
+    <style>
+        body { font-family: Arial, sans-serif; background:#f4f6f9; margin:0; padding:20px; }
+        .container { max-width:1100px; margin:auto; background:#fff; padding:20px; border-radius:8px; }
+        h1 { text-align:center; color:#2575fc; }
+        .panel { margin-bottom:20px; padding:15px; border:1px solid #ddd; border-radius:6px; }
+        .panel h2 { margin-bottom:10px; color:#333; }
+        .input-group { margin-bottom:10px; }
+        label { display:block; margin-bottom:5px; }
+        input[type="text"], input[type="number"] { width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; }
+        button { padding:10px 15px; border:none; border-radius:4px; cursor:pointer; }
+        .btn-primary { background:#2575fc; color:#fff; }
+        .btn-danger { background:#e74c3c; color:#fff; }
+        .btn-success { background:#2ecc71; color:#fff; }
+        .btn-warning { background:#f39c12; color:#fff; }
+        .alert { padding:10px; margin-bottom:15px; border-radius:4px; }
+        .alert-error { background:#ffe6e6; color:#e74c3c; }
+        .alert-success { background:#e6ffea; color:#2ecc71; }
+        table { width:100%; border-collapse:collapse; margin-top:15px; }
+        th, td { border:1px solid #ddd; padding:10px; text-align:center; }
+        th { background:#2575fc; color:#fff; }
+        .cgpa-box { text-align:center; background:#2575fc; color:#fff; padding:20px; margin-top:20px; border-radius:6px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>FUTA Grade Calculator</h1>
+
+    <?php if (!empty($errors)): ?>
+        <div class="alert alert-error"><?php echo implode("<br>", $errors); ?></div>
+    <?php endif; ?>
+    <?php if ($success): ?>
+        <div class="alert alert-success"><?php echo $success; ?></div>
+    <?php endif; ?>
+
+    <div class="panel">
+        <h2>Add Subject</h2>
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
+            <div class="input-group">
+                <label>Subject Name</label>
+                <input type="text" name="subject_name" required>
+            </div>
+            <div class="input-group">
+                <label>Credit Units</label>
+                <input type="number" name="credit_units" min="1" max="10" required>
+            </div>
+            <button type="submit" name="add_subject" class="btn-primary">Add</button>
+            <button type="submit" name="clear_subjects" class="btn-danger" onclick="return confirm('Clear all subjects?');">Clear All</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h2>Current Subjects</h2>
+        <?php if ($subjects): ?>
+            <ul>
+                <?php foreach ($subjects as $sub => $cu): ?>
+                    <li>
+                        <?php echo $sub . " (" . $cu . " CU)"; ?>
+                        <form method="post" style="display:inline;">
+                            <input type="hidden" name="remove_subject" value="<?php echo $sub; ?>">
+                            <button type="submit" class="btn-danger" style="padding:5px 10px;">Remove</button>
+                        </form>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <p>No subjects added.</p>
+        <?php endif; ?>
+    </div>
+
+    <div class="panel">
+        <h2>Enter Scores</h2>
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
+            <?php foreach ($subjects as $sub => $cu): ?>
+                <div class="input-group">
+                    <label><?php echo $sub . " (" . $cu . " CU)"; ?></label>
+                    <input type="number" name="subject_<?php echo str_replace(' ', '_', strtolower($sub)); ?>" min="0" max="100" value="<?php echo isset($scores[$sub]) ? $scores[$sub] : ''; ?>">
+                </div>
+            <?php endforeach; ?>
+            <button type="submit" name="calculate" class="btn-success">Calculate GPA</button>
+        </form>
+    </div>
+
+    <?php if ($results): ?>
+        <div class="panel">
+            <h2>Results</h2>
+            <table>
+                <tr>
+                    <th>Subject</th>
+                    <th>Score</th>
+                    <th>Grade</th>
+                    <th>Point</th>
+                    <th>Credit Units</th>
+                    <th>Weighted Point</th>
+                </tr>
+                <?php foreach ($results as $sub => $data): ?>
+                    <tr>
+                        <td><?php echo $sub; ?></td>
+                        <td><?php echo $data['score']; ?></td>
+                        <td><?php echo $data['grade']; ?></td>
+                        <td><?php echo $data['point']; ?></td>
+                        <td><?php echo $data['credit_units']; ?></td>
+                        <td><?php echo $data['weighted_point']; ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </table>
+            <div class="cgpa-box">
+                <h3>CGPA: <?php echo round($cgpa, 2); ?></h3>
+                <p><?php echo $standing['class'] . " - " . $standing['remark']; ?></p>
+            </div>
+            <form method="post">
+                <button type="submit" name="export_csv" class="btn-warning">Export as CSV</button>
+            </form>
+        </div>
+    <?php endif; ?>
+</div>
+</body>
+</html>
